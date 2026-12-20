@@ -103,8 +103,10 @@ def search(question, index, k=TOP_K, threshold=THRESHOLD, where=None):
 
 # ---------- Крок 5. Промпт і відповідь ----------
 
-def ask(question, index, k=TOP_K, threshold=THRESHOLD, where=None):
-    hits = search(question, index, k, threshold, where)
+def ask(question, index, k=TOP_K, threshold=THRESHOLD, where=None, hits=None):
+    """hits — уже готовий результат search() (щоб не шукати двічі в chunk_experiment.py)."""
+    if hits is None:
+        hits = search(question, index, k, threshold, where)
 
     if not hits:                 # нічого релевантного — модель навіть не викликаємо
         return NO_ANSWER

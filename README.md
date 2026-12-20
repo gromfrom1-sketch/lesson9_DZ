@@ -9,6 +9,7 @@ RAG-асистент відповідає на питання клієнтів �
 | `knowledge_base.py` | база знань: 12 чанків з метаданими `source` і `section` |
 | `mini_rag.py` | конвеєр: векторизація → індекс → пошук із порогом → промпт → відповідь; 6 тестових питань і пошук із фільтром за метаданими |
 | `rag_log.txt` | лог тестового запуску: знайдені чанки зі scores і відповіді |
+| `long_text.txt`, `chunk_experiment.py`, `chunk_log.txt` | крок 7: експеримент із розміром чанка (200 vs 800 символів) |
 | `report.md` | звіт: результати, розрізнення схожих тем, вибір порога, висновки |
 | `requirements.txt`, `.env.example` | залежності та шаблон для ключа |
 
@@ -20,6 +21,7 @@ python -m venv .venv
 copy .env.example .env             # вписати свій GEMINI_API_KEY
 .venv\Scripts\python knowledge_base.py   # перегляд бази, без API
 .venv\Scripts\python mini_rag.py         # тести; вивід дублюється в rag_log.txt
+.venv\Scripts\python chunk_experiment.py # крок 7; вивід дублюється в chunk_log.txt
 ```
 
 Моделі: `gemini-embedding-001` (768 вимірів) для пошуку і `gemini-3.5-flash-lite` для відповідей.
