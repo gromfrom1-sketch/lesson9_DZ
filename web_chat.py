@@ -111,7 +111,6 @@ with st.sidebar:
     threshold = st.slider("Поріг подібності", 0.40, 0.90, step=0.01, key="threshold",
                           help="Чанки з score нижче не потрапляють у промпт. "
                                "Якщо не пройшов жоден — LLM не викликається.")
-    st.caption(f"Генерація: {GEN_MODEL} · ембединги: {EMBED_MODEL}, {DIM}")
 
 # ---------- індекс для поточних налаштувань ----------
 try:
@@ -124,13 +123,34 @@ except Exception as e:   # ключ / ліміт / мережа
     st.error(f"Не вдалося векторизувати базу: {e}", title="Помилка Gemini API")
     st.stop()
 
+def pick(label: str, key: str, options: list[str], help: str) -> list[str]:
+    """Мультивибір, який сам прибирає значення, що зникли з options (змінили базу)."""
+    if key in st.session_state:
+        st.session_state[key] = [v for v in st.session_state[key] if v in options]
+    return st.multiselect(label, options, key=key, placeholder="усі", help=help)
+
+
 with st.sidebar:
+    st.subheader("Фільтр за метаданими")
+    all_sources = list(dict.fromkeys(c["meta"]["source"] for c in index))
+    f_sources = pick("Документ (source)", "f_sources", all_sources,
+                     "Шукати лише в чанках із цих документів. Порожньо — у всіх.")
+    in_sources = [c for c in index if not f_sources or c["meta"]["source"] in f_sources]
+    all_sections = [s for s in dict.fromkeys(c["meta"]["section"] for c in in_sources)
+                    if not s.startswith("фрагмент")]   # фрагменти long_text — не розділи
+    f_sections = pick("Розділ (section)", "f_sections", all_sections,
+                      "Звузити ще до конкретних розділів FAQ. Порожньо — усі розділи.")
+    search_index = [c for c in in_sources if not f_sections or c["meta"]["section"] in f_sections]
+    if f_sources or f_sections:
+        st.caption(f"Пошук серед **{len(search_index)}** з {len(index)} чанків")
+
     if source != "faq":
         with st.expander(f"Як нарізано текст ({n_chunks})", icon=":material/content_cut:"):
             for c in index:
                 if c["meta"]["source"] == "long_text.txt":
                     st.markdown(f"**{c['meta']['section']}** · {len(c['text'])} симв.")
                     st.caption(c["text"])
+    st.caption(f"Генерація: {GEN_MODEL} · ембединги: {EMBED_MODEL}, {DIM}")
 
 # ---------- чат ----------
 st.title("Міні-RAG «Зоряний лист»")
@@ -162,13 +182,16 @@ if prompt:
 
     base = {"faq": "FAQ", "long": f"long_text, чанк {size}/{overlap}",
             "both": f"FAQ + long_text, чанк {size}/{overlap}"}[source]
+    where = ", ".join(f_sources + f_sections)
+    if where:
+        base += f", фільтр: {where}"
     cfg = {"threshold": threshold, "label": f"{base}, top-k {top_k}, поріг {threshold:.2f}"}
 
     with st.chat_message("assistant"):
         found: list[dict] = []
         try:
             with st.spinner("Шукаю…"):
-                top = search_all(prompt, index, top_k)
+                top = search_all(prompt, search_index, top_k)   # pre-filtering, як where у mini_rag
                 found = [{"score": s, "text": c["text"], **c["meta"]} for s, c in top]
                 hits = [(s, c) for s, c in top if s > threshold]
             show_found(found, cfg)
