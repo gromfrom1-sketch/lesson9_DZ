@@ -86,7 +86,7 @@ with st.sidebar:
               on_click=lambda: st.session_state.update(messages=[]))
 
     st.subheader("База знань")
-    source = st.segmented_control("Де шукати", list(SOURCES), default="long", required=True,
+    source = st.segmented_control("Де шукати", list(SOURCES), default="both", required=True,
                                   format_func=SOURCES.get, key="source")
 
     st.subheader("Чанки long_text.txt")
