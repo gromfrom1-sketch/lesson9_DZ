@@ -26,7 +26,7 @@ client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 
 EMBED_MODEL = "gemini-embedding-001"
 DIM = 768
-GEN_MODEL = "gemini-2.5-flash"   # якщо 404 model not found — візьміть актуальну Flash-модель з AI Studio
+GEN_MODEL = "gemini-3.5-flash-lite"   # якщо 404 model not found — візьміть актуальну Flash-модель з AI Studio
 
 TOP_K = 3
 THRESHOLD = 0.6                  # підбирається за логом scores, див. report.md
